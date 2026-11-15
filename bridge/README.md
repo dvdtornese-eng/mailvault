@@ -41,3 +41,9 @@ I parametri effettivi vanno sempre verificati con il provider della casella.
 Il servizio è pensato per essere avviato solo sul computer dell'utente. Non configurare port forwarding e non cambiare l'indirizzo di bind da `127.0.0.1`. Usa una app password se il provider la supporta e chiudi il bridge con Ctrl+C quando hai terminato. Questa è una versione beta tecnica: prima di archiviare o cancellare la casella sorgente, verifica un backup indipendente e prova l'importazione con un campione.
 
 Il bridge non è un prodotto firmato/notarizzato e non è ancora un'app macOS installabile con doppio clic.
+
+
+## Installazione macOS con doppio clic
+
+Per creare `MailVault Bridge.app` (Apple Silicon e Intel, macOS 12+), segui la [guida passo passo](INSTALLAZIONE_MAC.md). Lo script `build_macos_app.sh` crea il bundle senza Docker e senza dipendenze Python aggiuntive. La prima versione non è firmata/notarizzata da Apple: al primo avvio usa clic destro → Apri.
+
