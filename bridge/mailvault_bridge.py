@@ -5,7 +5,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 HOST, PORT = "127.0.0.1", 8765
-ALLOWED_ORIGIN = "https://www.tornil.it"
+ALLOWED_ORIGINS = {"https://www.tornil.it", "https://tornil.it"}
 _lock = threading.RLock()
 _conn = None
 _mailbox = None
@@ -63,11 +63,11 @@ class Handler(BaseHTTPRequestHandler):
     def send_headers(self, status=200):
         self.send_response(status)
         origin = self.headers_in.get("Origin", "")
-        if origin == ALLOWED_ORIGIN:
+        if origin in ALLOWED_ORIGINS:
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type")\n            self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
@@ -137,7 +137,7 @@ class Handler(BaseHTTPRequestHandler):
                     raw = next((x[1] for x in rows if isinstance(x, tuple) and isinstance(x[1], bytes)), None)
                     if raw is None: raise RuntimeError("Contenuto del messaggio non disponibile.")
                     self.send_response(200)
-                    self.send_header("Access-Control-Allow-Origin", ALLOWED_ORIGIN)
+                    self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin", "https://www.tornil.it"))
                     self.send_header("Content-Type", "message/rfc822")
                     self.send_header("Content-Length", str(len(raw)))
                     self.send_header("Cache-Control", "no-store")
