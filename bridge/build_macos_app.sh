@@ -8,10 +8,6 @@ CONTENTS="$APP/Contents"
 RES="$CONTENTS/Resources"
 MACOS="$CONTENTS/MacOS"
 
-if ! command -v osacompile >/dev/null 2>&1; then
-  echo "Questo script deve essere eseguito su macOS."
-  exit 1
-fi
 if ! command -v python3 >/dev/null 2>&1; then
   echo "Python 3 non trovato. Installa Python 3 da python.org e riprova."
   exit 1
@@ -56,6 +52,6 @@ cat > "$CONTENTS/Info.plist" <<'PLIST'
 </plist>
 PLIST
 
-/usr/bin/plutil -lint "$CONTENTS/Info.plist" >/dev/null
+python3 -c 'import plistlib,sys; plistlib.load(open(sys.argv[1], "rb"))' "$CONTENTS/Info.plist"
 echo "Creato: $APP"
 echo "Apri l'app con doppio clic. Per la prima apertura: tasto destro > Apri."
