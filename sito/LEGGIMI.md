@@ -9,9 +9,9 @@ MailVault è una webapp statica di Tornil. I messaggi importati, gli allegati e 
 - Esportazione in EML, MBOX e CSV; esportazione degli allegati in cartelle per categoria sui browser desktop compatibili.
 - Gmail tramite Google OAuth 2.0 con scope gmail.readonly; l'importazione segue la paginazione dell'API e recupera messaggi e allegati.
 - Microsoft 365 / Exchange Online tramite Microsoft Graph OAuth con permessi delegati User.Read e Mail.Read.
-- IMAP tramite MailVault Bridge locale per macOS: connessione TLS alla porta 993, lettura in sola lettura e importazione delle cartelle selezionate.
+- Procedura guidata di collegamento: riconoscimento dei domini Gmail, Microsoft, iCloud, Yahoo, Aruba, Libero, Virgilio e Fastmail; ricerca automatica dei parametri IMAP tramite Mozilla Thunderbird ISPDB quando disponibile; inserimento assistito dei dati solo quando la scoperta automatica fallisce.\n- IMAP tramite MailVault Bridge locale per macOS: connessione TLS, lettura in sola lettura e importazione delle cartelle selezionate.
 
-## Configurazione Gmail
+## Procedura guidata per gli utenti\n\nNella panoramica inserire l’indirizzo email e premere Continua. MailVault riconosce il provider e propone il login ufficiale Google/Microsoft oppure cerca i parametri IMAP per i provider compatibili. Per gli account generici, quando Mozilla Thunderbird ISPDB pubblica una configurazione leggibile dal browser, MailVault la usa; altrimenti mostra i soli campi necessari e non inventa host o porte.\n\nGmail e Microsoft richiedono comunque una registrazione OAuth dell’applicazione Tornil eseguita una sola volta dall’amministratore. I Client ID sono identificativi pubblici, ma devono essere creati e autorizzati nei rispettivi portali. L’utente finale non deve crearli né conoscerli. La configurazione tecnica è collocata in Impostazioni → Configurazione tecnica provider.\n\n## Configurazione Gmail
 
 Serve un progetto Google Cloud con Gmail API abilitata e un OAuth Client ID di tipo Web application. Aggiungere https://www.tornil.it alle origini JavaScript autorizzate, configurare la schermata di consenso e gli utenti di test se l'app è in modalità Testing. Inserire il Client ID in Impostazioni. Non inserire un client secret nell'app browser: il flusso usa il client ID pubblico e lo scope gmail.readonly.
 
@@ -21,7 +21,7 @@ Se il popup non parte al primo clic perché il servizio Google non è ancora car
 
 Registrare un'applicazione in Microsoft Entra come Single-page application (SPA), aggiungendo come redirect URI https://www.tornil.it/apps/mailvault/. Concedere i permessi delegati User.Read e Mail.Read e usare l'Application (client) ID nella sezione Microsoft. L'accesso è in sola lettura.
 
-## IMAP e MailVault Bridge per macOS
+## IMAP e MailVault Bridge per macOS\n\nLa procedura guidata riconosce automaticamente alcuni provider noti (tra cui Aruba, Libero, Virgilio, Yahoo, iCloud e Fastmail) e tenta la scoperta standard Mozilla ISPDB per gli altri domini. La disponibilità dell’autoconfigurazione dipende dal provider e dalle policy CORS del servizio.
 
 Per IMAP installare e avviare MailVault Bridge.app sul Mac. Il bridge ascolta esclusivamente su 127.0.0.1:8765; dalla sezione IMAP inserire host, porta 993, indirizzo email completo e password o app password del provider. Il bridge usa IMAP TLS e seleziona le cartelle in sola lettura. La password resta in memoria durante la connessione e non viene salvata su disco.
 
