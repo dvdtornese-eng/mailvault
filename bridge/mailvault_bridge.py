@@ -60,7 +60,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "MailVaultBridge/1.0"
     def log_message(self, fmt, *args):
         print("[MailVault]", fmt % args)
-    def headers(self, status=200):
+    def send_headers(self, status=200):
         self.send_response(status)
         origin = self.headers_in.get("Origin", "")
         if origin == ALLOWED_ORIGIN:
@@ -72,9 +72,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
     def _json(self, status, obj):
-        self.headers(status); self.wfile.write(json.dumps(obj, ensure_ascii=False).encode())
+        self.send_headers(status); self.wfile.write(json.dumps(obj, ensure_ascii=False).encode())
     def do_OPTIONS(self):
-        self.headers(204)
+        self.send_headers(204)
     def do_POST(self):
         self.headers_in = self.headers
         try:
