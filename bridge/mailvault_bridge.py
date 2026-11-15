@@ -77,6 +77,9 @@ class Handler(BaseHTTPRequestHandler):
         self.send_headers(204)
     def do_POST(self):
         self.headers_in = self.headers
+        origin = self.headers.get("Origin", "")
+        if origin and origin not in ALLOWED_ORIGINS:
+            self._json(403, {"error": "Origine non autorizzata."}); return
         try:
             n = int(self.headers.get("Content-Length", "0"))
             data = json.loads(self.rfile.read(n) or b"{}")
@@ -89,6 +92,9 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": str(e)})
     def do_GET(self):
         self.headers_in = self.headers
+        origin = self.headers.get("Origin", "")
+        if origin and origin not in ALLOWED_ORIGINS:
+            self._json(403, {"error": "Origine non autorizzata."}); return
         try:
             u = urlparse(self.path); q = parse_qs(u.query)
             with _lock:
@@ -137,7 +143,10 @@ class Handler(BaseHTTPRequestHandler):
                     raw = next((x[1] for x in rows if isinstance(x, tuple) and isinstance(x[1], bytes)), None)
                     if raw is None: raise RuntimeError("Contenuto del messaggio non disponibile.")
                     self.send_response(200)
-                    self.send_header("Access-Control-Allow-Origin", self.headers.get("Origin", "https://www.tornil.it"))
+                    origin = self.headers.get("Origin", "")
+                    if origin in ALLOWED_ORIGINS:
+                        self.send_header("Access-Control-Allow-Origin", origin)
+                        self.send_header("Vary", "Origin")
                     self.send_header("Content-Type", "message/rfc822")
                     self.send_header("Content-Length", str(len(raw)))
                     self.send_header("Cache-Control", "no-store")
