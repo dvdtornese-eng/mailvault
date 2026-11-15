@@ -74,6 +74,7 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, status, obj):
         self.send_headers(status); self.wfile.write(json.dumps(obj, ensure_ascii=False).encode())
     def do_OPTIONS(self):
+        self.headers_in = self.headers
         self.send_headers(204)
     def do_POST(self):
         self.headers_in = self.headers
@@ -126,7 +127,7 @@ class Handler(BaseHTTPRequestHandler):
                     for uid in batch:
                         typ, rows = _conn.uid("fetch", uid, "(BODY.PEEK[HEADER.FIELDS (DATE FROM TO SUBJECT MESSAGE-ID)] RFC822.SIZE)")
                         if typ != "OK": continue
-                        raw = b" ".join(x if isinstance(x, bytes) else b"" for x in rows if isinstance(x, (bytes, bytearray)))
+                        raw = b" ".join(x[1] if isinstance(x, tuple) and isinstance(x[1], bytes) else x if isinstance(x, bytes) else b"" for x in rows)
                         header = raw.decode("utf-8", "replace")
                         def field(k):
                             m = re.search(r"(?im)^"+k+r":\s*(.*(?:\r?\n[ \t].*)*)", header)
