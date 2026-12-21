@@ -1,0 +1,34 @@
+# Compila «MailVault Bridge.app» e la lascia tra gli allegati dell'esecuzione.
+name: Compila il ponte per Mac
+
+on:
+  push:
+    branches: [main]
+    paths: ['bridge/**', '.github/workflows/ponte-mac.yml']
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  compila:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Prova il ponte
+        run: python3 strumenti/prova-ponte.py
+      - name: Compila l'app
+        run: |
+          bash bridge/build_macos_app.sh
+          cd bridge/build && zip -qr "$GITHUB_WORKSPACE/MailVault-Bridge-macOS.zip" "MailVault Bridge.app"
+      - name: Controlla l'app
+        run: |
+          test -x "bridge/build/MailVault Bridge.app/Contents/MacOS/MailVaultBridge"
+          python3 -c 'import plistlib; plistlib.load(open("bridge/build/MailVault Bridge.app/Contents/Info.plist", "rb"))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MailVault-Bridge-macOS
+          path: MailVault-Bridge-macOS.zip
+          if-no-files-found: error
+          retention-days: 30

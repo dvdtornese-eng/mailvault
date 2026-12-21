@@ -13,7 +13,7 @@ Piccolo servizio locale per importare caselle IMAP in MailVault. Usa soltanto IM
 Da Terminale, nella cartella del progetto:
 
 ```bash
-python3 tools/mailvault-bridge/mailvault_bridge.py
+python3 bridge/mailvault_bridge.py
 ```
 
 Lascia il Terminale aperto durante l'importazione. Il bridge ascolta esclusivamente su `127.0.0.1:8765`; non è esposto alla rete locale.

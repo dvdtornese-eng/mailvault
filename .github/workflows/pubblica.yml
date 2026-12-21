@@ -1,0 +1,88 @@
+# Pubblicazione di MailVault su Aruba (www.tornil.it), nella cartella protetta _privato/apps/mailvault/
+# Le credenziali stanno nei Secrets di questo repository (FTP_SERVER, FTP_USERNAME, FTP_PASSWORD): non compaiono mai
+# nel codice e le pull request che arrivano da fork non le ricevono. Finché mancano, qui si controlla soltanto.
+name: Pubblica su Aruba
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sito/**'
+      - '.github/workflows/pubblica.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: pubblica-aruba
+  # un push più recente annulla la pubblicazione in corso: online resta sempre l'ultimo commit
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verifica:
+    uses: ./.github/workflows/verifica.yml
+
+  pubblica:
+    needs: verifica
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FTP_SERVER: ${{ secrets.FTP_SERVER }}
+      FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+      FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+      FTP_PROTOCOLLO: ${{ vars.FTP_PROTOCOLLO || 'ftps' }}
+      FTP_CARTELLA: ${{ vars.FTP_CARTELLA || secrets.FTP_CARTELLA || '/www.tornil.it/' }}
+    steps:
+      - name: Scarica il codice
+        uses: actions/checkout@v5
+        with:
+          ref: main
+
+      - name: Controlla i Secrets e la cartella sul server
+        id: dove
+        run: |
+          if [ -z "$FTP_SERVER" ] || [ -z "$FTP_USERNAME" ] || [ -z "$FTP_PASSWORD" ]; then
+            echo "pronto=no" >> "$GITHUB_OUTPUT"
+            echo "::warning::Mancano i Secrets FTP_SERVER, FTP_USERNAME o FTP_PASSWORD: controllato ma NON pubblicato."
+            exit 0
+          fi
+          echo "pronto=si" >> "$GITHUB_OUTPUT"
+          CARTELLA="${FTP_CARTELLA%/}/_privato/apps/mailvault/"
+          echo "cartella=$CARTELLA" >> "$GITHUB_OUTPUT"
+          SSL=(); [ "$FTP_PROTOCOLLO" = "ftp" ] || SSL=(--ssl-reqd -k)
+          # L'app deve già esserci, messa lì dal sito: se la cartella è sbagliata non si carica niente altrove.
+          ELENCO=$(curl -sS "${SSL[@]}" --list-only --max-time 60 -u "$FTP_USERNAME:$FTP_PASSWORD" "ftp://$FTP_SERVER$CARTELLA" || true)
+          if ! printf '%s\n' "$ELENCO" | tr -d '\r' | grep -qxE 'index\.(html|php)'; then
+            echo "::error::Sul server non trovo $CARTELLA con dentro la pagina dell'app: controlla FTP_CARTELLA."
+            exit 1
+          fi
+
+      - name: Segna la versione pubblicata
+        if: steps.dove.outputs.pronto == 'si'
+        run: git rev-parse HEAD > sito/versione.txt
+
+      - name: Carica su Aruba via FTP
+        if: steps.dove.outputs.pronto == 'si'
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          protocol: ${{ vars.FTP_PROTOCOLLO || 'ftps' }}
+          # il certificato FTP di Aruba è intestato ad aruba.it, non a tornil.it
+          security: loose
+          local-dir: ./sito/
+          server-dir: ${{ steps.dove.outputs.cartella }}
+
+      - name: Controlla che sul server ci sia questa versione
+        if: steps.dove.outputs.pronto == 'si'
+        run: |
+          SSL=(); [ "$FTP_PROTOCOLLO" = "ftp" ] || SSL=(--ssl-reqd -k)
+          LETTA=$(curl -sS "${SSL[@]}" --max-time 60 -u "$FTP_USERNAME:$FTP_PASSWORD" "ftp://$FTP_SERVER${{ steps.dove.outputs.cartella }}versione.txt" | tr -d '\r\n ')
+          ATTESA=$(git rev-parse HEAD)
+          [ "$LETTA" = "$ATTESA" ] || { echo "::error::Sul server c'è la versione «$LETTA», attesa $ATTESA"; exit 1; }
+          # l'app resta dietro l'accesso: senza sessione il sito non deve aprirla
+          CODICE=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 30 https://www.tornil.it/apps/mailvault/)
+          echo "Versione sul server: $LETTA. App senza sessione: HTTP $CODICE."
+          case "$CODICE" in 301|302|303|401|403|404) ;; *) echo "::error::L'app senza accesso risponde $CODICE"; exit 1 ;; esac

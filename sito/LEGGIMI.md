@@ -36,7 +36,7 @@ La prima versione non supporta IMAP OAuth/XOAUTH2 né STARTTLS sulla porta 143. 
 - L'esportazione in cartelle usa la File System Access API ed è destinata soprattutto a Chrome/Edge desktop. Se non disponibile, usare l'esportazione MBOX.
 - PST non viene generato direttamente.
 - IndexedDB è locale al browser, non è cifrato da MailVault e può essere cancellato dal browser o dal dispositivo: proteggere l'accesso al dispositivo ed esportare periodicamente copie indipendenti, conservandole in modo protetto.
-- Il bridge macOS è una beta tecnica non firmata/notarizzata da Apple; il suo avvio richiede la conferma di macOS descritta in tools/mailvault-bridge/INSTALLAZIONE_MAC.md.
+- Il bridge macOS è una beta tecnica non firmata/notarizzata da Apple; il suo avvio richiede la conferma di macOS descritta in bridge/INSTALLAZIONE_MAC.md.
 
 ## Sicurezza e conservazione
 

@@ -6,6 +6,9 @@ from urllib.parse import urlparse, parse_qs
 
 HOST, PORT = "127.0.0.1", 8765
 ALLOWED_ORIGINS = {"https://www.tornil.it", "https://tornil.it"}
+# Solo richieste rivolte davvero a questo computer: un sito che facesse puntare il proprio nome a 127.0.0.1
+# (DNS rebinding) arriverebbe con un altro Host e viene rifiutato.
+ALLOWED_HOSTS = {"127.0.0.1:%d" % PORT, "localhost:%d" % PORT}
 _lock = threading.RLock()
 _conn = None
 _mailbox = None
@@ -74,11 +77,18 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
     def _json(self, status, obj):
         self.send_headers(status); self.wfile.write(json.dumps(obj, ensure_ascii=False).encode())
+    def _host_estraneo(self):
+        if self.headers.get("Host", "").strip().lower() in ALLOWED_HOSTS:
+            return False
+        self._json(403, {"error": "Host non autorizzato."})
+        return True
     def do_OPTIONS(self):
         self.headers_in = self.headers
+        if self._host_estraneo(): return
         self.send_headers(204)
     def do_POST(self):
         self.headers_in = self.headers
+        if self._host_estraneo(): return
         origin = self.headers.get("Origin", "")
         if origin and origin not in ALLOWED_ORIGINS:
             self._json(403, {"error": "Origine non autorizzata."}); return
@@ -94,6 +104,7 @@ class Handler(BaseHTTPRequestHandler):
             self._json(400, {"error": str(e)})
     def do_GET(self):
         self.headers_in = self.headers
+        if self._host_estraneo(): return
         origin = self.headers.get("Origin", "")
         if origin and origin not in ALLOWED_ORIGINS:
             self._json(403, {"error": "Origine non autorizzata."}); return

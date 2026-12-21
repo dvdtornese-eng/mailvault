@@ -4,10 +4,10 @@ Questa prima confezione crea una vera icona `MailVault Bridge.app` che apre il s
 
 ## 1. Scarica i file
 
-1. Apri il repository Tornil: https://github.com/dvdtornese-eng/tornil
+1. Apri il repository MailVault: https://github.com/dvdtornese-eng/mailvault
 2. Premi **Code → Download ZIP**.
 3. Estrai lo ZIP.
-4. Apri la cartella `tools/mailvault-bridge`.
+4. Apri la cartella `bridge`.
 
 ## 2. Verifica Python 3
 
@@ -21,7 +21,7 @@ Se il comando non viene trovato, installa Python 3 dal sito ufficiale https://ww
 
 ## 3. Crea l'applicazione
 
-Nel Terminale, entra nella cartella estratta `tools/mailvault-bridge`. Un modo semplice: scrivi `cd ` (con uno spazio), trascina la cartella MailVault Bridge nella finestra del Terminale e premi Invio.
+Nel Terminale, entra nella cartella estratta `bridge`. Un modo semplice: scrivi `cd ` (con uno spazio), trascina la cartella MailVault Bridge nella finestra del Terminale e premi Invio.
 
 Poi esegui:
 
