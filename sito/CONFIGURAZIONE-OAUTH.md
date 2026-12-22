@@ -35,7 +35,7 @@ Apri [Microsoft Entra - App registrations](https://entra.microsoft.com/#view/Mic
 
 ## 3. Inserisci gli identificativi una sola volta in GitHub
 
-Apri [Tornil → Settings → Secrets and variables → Actions → Variables](https://github.com/dvdtornese-eng/tornil/settings/variables/actions).
+Apri [mailvault → Settings → Secrets and variables → Actions → Variables](https://github.com/dvdtornese-eng/mailvault/settings/variables/actions).
 
 Crea queste **Repository variables** (non Secrets):
 
@@ -49,7 +49,7 @@ Gli ID client sono identificativi pubblici. Non inserire password, token, chiavi
 
 ## 4. Pubblica e verifica
 
-1. Dopo aver salvato le variabili, avvia il workflow **Pubblica su Aruba** da [GitHub Actions](https://github.com/dvdtornese-eng/tornil/actions) con **Run workflow**, oppure effettua un normale commit.
+1. Dopo aver salvato le variabili, avvia il workflow **Pubblica su Aruba** da [GitHub Actions](https://github.com/dvdtornese-eng/mailvault/actions) con **Run workflow**, oppure effettua un normale commit.
 2. Attendi che tutti i passaggi, incluso il caricamento FTP e il controllo HTTP, risultino verdi.
 3. Apri MailVault, aggiorna la pagina e prova prima Gmail, poi Outlook.
 4. Per Google in modalità Testing, l'account che prova deve essere tra i Test users. Per il pubblico generale completa l'eventuale verifica Google prima di annunciare il collegamento Gmail a tutti.

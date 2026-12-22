@@ -25,6 +25,7 @@ jobs:
 
   pubblica:
     needs: verifica
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -36,8 +37,6 @@ jobs:
     steps:
       - name: Scarica il codice
         uses: actions/checkout@v5
-        with:
-          ref: main
 
       - name: Controlla i Secrets e la cartella sul server
         id: dove
@@ -57,6 +56,22 @@ jobs:
             echo "::error::Sul server non trovo $CARTELLA con dentro la pagina dell'app: controlla FTP_CARTELLA."
             exit 1
           fi
+
+      # Gli ID client di Google e Microsoft sono pubblici e stanno nelle Variables di questo repository
+      # (guida: sito/CONFIGURAZIONE-OAUTH.md). Senza, i due accessi guidati restano spenti e il resto funziona.
+      - name: Scrivi la configurazione degli accessi Google e Microsoft
+        env:
+          GOOGLE_OAUTH_CLIENT_ID: ${{ vars.GOOGLE_OAUTH_CLIENT_ID }}
+          MS_OAUTH_CLIENT_ID: ${{ vars.MS_OAUTH_CLIENT_ID }}
+          MS_OAUTH_TENANT: ${{ vars.MS_OAUTH_TENANT || 'common' }}
+        run: |
+          node -e '
+            const e = process.env;
+            const c = { googleClientId: e.GOOGLE_OAUTH_CLIENT_ID || "", microsoftClientId: e.MS_OAUTH_CLIENT_ID || "", microsoftTenant: e.MS_OAUTH_TENANT || "common" };
+            require("fs").writeFileSync("sito/provider-config.js", "window.MAILVAULT_PROVIDER_CONFIG = " + JSON.stringify(c) + ";\n");
+            console.log("Google: " + (c.googleClientId ? "configurato" : "da configurare") + ", Microsoft: " + (c.microsoftClientId ? "configurato" : "da configurare"));
+          '
+          node --check sito/provider-config.js
 
       - name: Segna la versione pubblicata
         if: steps.dove.outputs.pronto == 'si'

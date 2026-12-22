@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """MailVault local IMAP bridge. Read-only, loopback-only, no credential persistence."""
-import base64, imaplib, json, os, re, threading
+import base64, imaplib, json, os, re, ssl, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -17,6 +17,18 @@ _account = None
 def clean_mailbox(value):
     return value.strip().strip('"')
 
+def quoted_mailbox(name):
+    """Il nome tra virgolette, come vuole IMAP: senza, una cartella con uno spazio («Posta inviata») dà errore."""
+    return '"' + name.replace('\\', '\\\\').replace('"', '\\"') + '"'
+
+def tls_context():
+    """Verifica il certificato del server di posta: imaplib da solo non lo fa e la password si potrebbe intercettare."""
+    ctx = ssl.create_default_context()
+    # il Python di python.org su Mac può non avere un elenco di autorità: si usa quello del sistema
+    if not ctx.cert_store_stats().get("x509_ca") and os.path.exists("/etc/ssl/cert.pem"):
+        ctx.load_verify_locations("/etc/ssl/cert.pem")
+    return ctx
+
 def connect_imap(data):
     global _conn, _mailbox, _account
     host = str(data.get("host", "")).strip()
@@ -29,7 +41,7 @@ def connect_imap(data):
         raise ValueError("Per questa versione è supportata solo IMAP su TLS (porta 993).")
     with _lock:
         disconnect()
-        c = imaplib.IMAP4_SSL(host, port)
+        c = imaplib.IMAP4_SSL(host, port, ssl_context=tls_context())
         c.login(user, password)
         typ, _ = c.select("INBOX", readonly=True)
         if typ != "OK":
@@ -54,7 +66,7 @@ def select_box(name):
     global _mailbox
     require_connection()
     name = clean_mailbox(name or "INBOX")
-    typ, _ = _conn.select(name, readonly=True)
+    typ, _ = _conn.select(quoted_mailbox(name), readonly=True)
     if typ != "OK":
         raise RuntimeError("Cartella IMAP non accessibile: " + name)
     _mailbox = name
