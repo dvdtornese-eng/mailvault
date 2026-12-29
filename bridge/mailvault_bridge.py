@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """MailVault local IMAP bridge. Read-only, loopback-only, no credential persistence."""
-import base64, imaplib, json, os, re, ssl, threading
+import base64, hmac, imaplib, json, os, re, secrets, ssl, threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
@@ -13,6 +13,8 @@ _lock = threading.RLock()
 _conn = None
 _mailbox = None
 _account = None
+# Chi collega la casella riceve una chiave e la rimanda a ogni richiesta: un altro programma del computer non legge la posta.
+_key = None
 
 def clean_mailbox(value):
     return value.strip().strip('"')
@@ -30,7 +32,7 @@ def tls_context():
     return ctx
 
 def connect_imap(data):
-    global _conn, _mailbox, _account
+    global _conn, _mailbox, _account, _key
     host = str(data.get("host", "")).strip()
     user = str(data.get("username", "")).strip()
     password = str(data.get("password", ""))
@@ -47,16 +49,17 @@ def connect_imap(data):
         if typ != "OK":
             c.logout()
             raise RuntimeError("Accesso IMAP riuscito, ma INBOX non è leggibile.")
-        _conn, _mailbox, _account = c, "INBOX", user
-    return {"connected": True, "account": user, "server": host, "mailbox": "INBOX"}
+        _conn, _mailbox, _account, _key = c, "INBOX", user, secrets.token_urlsafe(32)
+        key = _key
+    return {"connected": True, "key": key, "account": user, "server": host, "mailbox": "INBOX"}
 
 def disconnect():
-    global _conn, _mailbox, _account
+    global _conn, _mailbox, _account, _key
     with _lock:
         if _conn:
             try: _conn.logout()
             except Exception: pass
-        _conn, _mailbox, _account = None, None, None
+        _conn, _mailbox, _account, _key = None, None, None, None
 
 def require_connection():
     if _conn is None:
@@ -82,7 +85,7 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Access-Control-Allow-Origin", origin)
             self.send_header("Vary", "Origin")
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.send_header("Access-Control-Allow-Headers", "Content-Type")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, X-MailVault-Key")
             self.send_header("Access-Control-Allow-Private-Network", "true")
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
@@ -93,6 +96,12 @@ class Handler(BaseHTTPRequestHandler):
         if self.headers.get("Host", "").strip().lower() in ALLOWED_HOSTS:
             return False
         self._json(403, {"error": "Host non autorizzato."})
+        return True
+    def _senza_chiave(self):
+        given = self.headers.get("X-MailVault-Key", "")
+        if _key is None or hmac.compare_digest(given.encode("utf-8", "replace"), _key.encode()):
+            return False
+        self._json(403, {"error": "Casella collegata da un'altra finestra: collegala di nuovo da qui."})
         return True
     def do_OPTIONS(self):
         self.headers_in = self.headers
@@ -110,6 +119,7 @@ class Handler(BaseHTTPRequestHandler):
             if self.path == "/api/connect":
                 self._json(200, connect_imap(data)); return
             if self.path == "/api/disconnect":
+                if self._senza_chiave(): return
                 disconnect(); self._json(200, {"connected": False}); return
             self._json(404, {"error": "Endpoint non trovato"})
         except Exception as e:
@@ -123,6 +133,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             u = urlparse(self.path); q = parse_qs(u.query)
             with _lock:
+                if self._senza_chiave(): return
                 require_connection()
                 if u.path == "/api/status":
                     self._json(200, {"connected": True, "account": _account, "mailbox": _mailbox}); return
