@@ -1,0 +1,9 @@
+node_modules/
+__pycache__/
+*.pyc
+dist/
+build/
+.build/
+.DS_Store
+*.log
+.ftp-deploy-sync-state.json
