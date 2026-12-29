@@ -3,10 +3,14 @@ import vm from 'node:vm';
 import crypto from 'node:crypto';
 
 const html = fs.readFileSync('sito/index.html', 'utf8');
-const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gi)].map(x => x[1]);
-if (!scripts.length) throw new Error('Script MailVault non trovato.');
-const source = scripts.join('\n');
-const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(x => x[1]));
+const source = fs.readFileSync('sito/mailvault.js', 'utf8');
+// la pagina non ha script scritti dentro (la CSP del sito li ferma) e chiede sempre la versione giusta del file
+if (/<script(?![^>]*\bsrc=)[^>]*>/i.test(html)) throw new Error('Nella pagina c\'è uno script scritto dentro.');
+const versione = crypto.createHash('sha256').update(source).digest('hex').slice(0, 10);
+if (!html.includes(`src="./mailvault.js?v=${versione}"`)) throw new Error(`In sito/index.html serve mailvault.js?v=${versione}`);
+if (/innerHTML\s*=\s*s\b/.test(source)) throw new Error('L\'HTML di un messaggio non va scritto nella pagina.');
+if (/https:\/\/[^'"]*\.js\b/.test(source)) throw new Error('Le librerie stanno in sito/vendor/.');
+const ids = new Set([...(html + source).matchAll(/\bid="([^"]+)"/g)].map(x => x[1]));
 const refs = [...new Set([...source.matchAll(/\$\([\'"]([^\'"]+)[\'"]\)/g)].map(x => x[1]))];
 const missing = refs.filter(x => !ids.has(x));
 if (missing.length) throw new Error('Riferimenti DOM senza elemento: ' + missing.join(', '));
@@ -20,7 +24,7 @@ const selected = needed.map(prefix => {
 });
 const context = {
   Blob, TextEncoder, TextDecoder, atob, crypto: crypto.webcrypto,
-  document: { createElement: () => ({ innerHTML: '', textContent: '' }) },
+  DOMParser: class { parseFromString(s) { return { body: { textContent: s.replace(/<[^>]*>/g, '') } }; } },
   console
 };
 vm.runInNewContext(selected.join('\n') + '\nglobalThis.__parse=parse; globalThis.__splitMbox=splitMbox;', context);

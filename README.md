@@ -26,7 +26,6 @@ indietro si annulla il commit con `git revert`.
 
 Il codice proprio di questa app non ha ancora una licenza: si può leggere, ma tutti i diritti sono riservati.
 
-**Attenzione allo script della pagina.** Il sito fa eseguire lo script scritto dentro `sito/index.html` solo se la sua impronta
-SHA-256 è quella indicata nel catalogo del sito (`apps/apps.json`, voce `mailvault`, campo `csp`). Se cambi lo script, aggiorna
-anche l'impronta lì, altrimenti il browser lo blocca e la pagina resta ferma. L'impronta giusta la dice
-`node strumenti/impronta-script.mjs`.
+**Script della pagina.** Sta in `sito/mailvault.js`: quando cambia, in `sito/index.html` si aggiorna anche `?v=` (il valore giusto
+lo dice `node strumenti/prova-mailvault.mjs`). `sito/vendor/msal-browser.min.js` è la libreria di accesso di Microsoft, versione
+2.39.0, con la sua licenza MIT accanto.
