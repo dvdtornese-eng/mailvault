@@ -17,7 +17,7 @@ Per l'attivazione iniziale dei provider da parte dell'amministratore, seguire [C
 
 Serve un progetto Google Cloud con Gmail API abilitata e un OAuth Client ID di tipo Web application. Aggiungere https://www.tornil.it alle origini JavaScript autorizzate, configurare la schermata di consenso e gli utenti di test se l'app è in modalità Testing. Inserire il Client ID in Impostazioni. Non inserire un client secret nell'app browser: il flusso usa il client ID pubblico e lo scope gmail.readonly.
 
-Se il popup non parte al primo clic perché il servizio Google non è ancora caricato, attendere il messaggio “Servizio Google pronto” e premere di nuovo Configura.
+Il servizio di accesso di Google si carica solo quando si preme “Continua con Google” o “Collega Gmail”: aprire MailVault non contatta Google. Se il browser blocca la finestra, il messaggio lo dice: basta premere di nuovo il pulsante.
 
 ## Configurazione Microsoft 365
 
