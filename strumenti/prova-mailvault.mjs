@@ -10,6 +10,9 @@ const versione = crypto.createHash('sha256').update(source).digest('hex').slice(
 if (!html.includes(`src="./mailvault.js?v=${versione}"`)) throw new Error(`In sito/index.html serve mailvault.js?v=${versione}`);
 if (/innerHTML\s*=\s*s\b/.test(source)) throw new Error('L\'HTML di un messaggio non va scritto nella pagina.');
 if (/https:\/\/[^'"]*\.js\b/.test(source)) throw new Error('Le librerie stanno in sito/vendor/.');
+// Google si contatta solo da gmailConnect(), cioè quando si preme il pulsante per collegare Gmail
+const chiamate = source.split(/\r?\n/).filter(r => r.includes('googleScript(') && !r.startsWith('function googleScript('));
+if (chiamate.length !== 1 || !chiamate[0].startsWith('function gmailConnect(')) throw new Error('googleScript() si chiama solo da gmailConnect().');
 const ids = new Set([...(html + source).matchAll(/\bid="([^"]+)"/g)].map(x => x[1]));
 const refs = [...new Set([...source.matchAll(/\$\([\'"]([^\'"]+)[\'"]\)/g)].map(x => x[1]))];
 const missing = refs.filter(x => !ids.has(x));
